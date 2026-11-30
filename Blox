@@ -1,0 +1,49 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ADMIN_USER_IDS = {
+    [123456789] = true, -- Substitua pelo seu UserId
+}
+
+local remote = ReplicatedStorage:FindFirstChild("AdminAction")
+if not remote then
+    remote = Instance.new("RemoteEvent")
+    remote.Name = "AdminAction"
+    remote.Parent = ReplicatedStorage
+end
+
+local function findPlayerByName(name)
+    name = string.lower(name)
+
+    for _, player in Players:GetPlayers() do
+        if string.lower(player.Name) == name then
+            return player
+        end
+    end
+end
+
+remote.OnServerEvent:Connect(function(admin, action, targetName)
+    if not ADMIN_USER_IDS[admin.UserId] then
+        return
+    end
+
+    if typeof(action) ~= "string" or typeof(targetName) ~= "string" then
+        return
+    end
+
+    local target = findPlayerByName(targetName)
+    if not target then
+        return
+    end
+
+    if action == "kick" then
+        target:Kick("Você foi removido por um administrador.")
+    elseif action == "kill" then
+        local character = target.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+        if humanoid then
+            humanoid.Health = 0
+        end
+    end
+end)
